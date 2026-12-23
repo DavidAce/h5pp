@@ -141,6 +141,65 @@ TEST_CASE("Appending and copying table records preserves metadata and selected r
     CHECK(copied_last.y == 0.0);
 }
 
+TEST_CASE("Copying table records uses the destination write offset", "[tables]") {
+    using h5pp::TableSelection;
+
+    h5pp::hid::h5t row_type = H5Tcreate(H5T_COMPOUND, sizeof(int));
+    REQUIRE(H5Tinsert(row_type, "value", 0, H5T_NATIVE_INT) >= 0);
+
+    h5pp::File source_file(make_path("indexedTableCopySource"), h5pp::FileAccess::REPLACE, 0);
+    auto       source_info = source_file.table("source").create(row_type, "source").appendRecords(std::vector<int>{17, 29}).getInfo();
+    h5pp::File target_file(make_path("indexedTableCopyTarget"), h5pp::FileAccess::REPLACE, 0);
+    auto       target = target_file.table("target").create(row_type, "target");
+
+    SECTION("Copying the last source row overwrites or appends at the requested index") {
+        target.appendRecords(std::vector<int>{1, 2, 3});
+
+        auto overwritten = target.copyRecordsFrom(source_info, TableSelection::LAST, 1);
+        CHECK(overwritten.getInfo().numRecords == 3);
+        CHECK(overwritten.readRecords<std::vector<int>>() == std::vector<int>{1, 29, 3});
+
+        target.copyRecordsFrom(source_info, TableSelection::LAST, 3);
+        CHECK(target.getInfo().numRecords == 4);
+        CHECK(target.readRecords<std::vector<int>>() == std::vector<int>{1, 29, 3, 29});
+    }
+
+    SECTION("A relative offset of minus one starts at the last destination row") {
+        target.appendRecords(std::vector<int>{1, 2, 3});
+        target.copyRecordsFrom(source_info, TableSelection::LAST, -1ul);
+        CHECK(target.readRecords<std::vector<int>>() == std::vector<int>{1, 2, 29});
+
+        target.copyRecordsFrom(source_info, TableSelection::ALL, -1ul);
+        CHECK(target.readRecords<std::vector<int>>() == std::vector<int>{1, 2, 17, 29});
+    }
+
+    SECTION("A relative offset of minus one starts at zero in an empty table") {
+        target.copyRecordsFrom(source_info, TableSelection::LAST, -1ul);
+        CHECK(target.readRecords<std::vector<int>>() == std::vector<int>{29});
+    }
+
+    SECTION("An offset beyond the current record count extends the table") {
+        target.appendRecords(std::vector<int>{1, 2, 3});
+        target.copyRecordsFrom(source_info, TableSelection::FIRST, 5);
+        CHECK(target.getInfo().numRecords == 6);
+        CHECK(target.readRecords<std::vector<int>>(0, 3) == std::vector<int>{1, 2, 3});
+        CHECK(target.readRecords<int>(5) == 17);
+    }
+
+    SECTION("Copying requires a compatible destination type") {
+        auto incompatible = target_file.table("incompatible").create(make_particle_type(), "incompatible");
+        CHECK_THROWS_WITH(incompatible.copyRecordsFrom(source_info, TableSelection::LAST, 0),
+                          Catch::Matchers::ContainsSubstring("table type mismatch"));
+        CHECK(incompatible.getInfo().numRecords == 0);
+    }
+
+    SECTION("Copying requires an existing destination") {
+        auto missing = target_file.table("missing");
+        CHECK_THROWS(missing.copyRecordsFrom(source_info, TableSelection::LAST, 0));
+        CHECK_FALSE(missing.exists());
+    }
+}
+
 TEST_CASE("Table compression follows table options, file settings and the default", "[tables][compression]") {
     h5pp::File file(make_path("tableCompression"), h5pp::FileAccess::REPLACE, 0);
     auto       type        = make_particle_type();

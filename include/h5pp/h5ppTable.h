@@ -48,6 +48,15 @@ namespace h5pp::inline v2 {
                 throw h5pp::runtime_error("Attempted to {} on read-only table [{}]", operation, tablePath_);
         }
 
+        void copySelectedRecords_(const TableInfo       &srcInfo,
+                                  TableSelection         selection,
+                                  TableInfo             &tgtInfo,
+                                  std::optional<hsize_t> destinationOffset = std::nullopt) const {
+            tgtInfo.assertWriteReady();
+            auto [offset, extent] = util::parseTableSelection(selection, srcInfo.numRecords);
+            h5pp::hdf5::copyTableRecords(srcInfo, offset, extent, tgtInfo, destinationOffset.value_or(tgtInfo.numRecords.value()), plists_);
+        }
+
         public:
         /**
          * @brief Refer to a table without creating it.
@@ -269,6 +278,30 @@ namespace h5pp::inline v2 {
         }
 
         /**
+         * @brief Copy selected records into an existing table at a destination offset.
+         *
+         * The tables must have compatible compound datatypes. As with writeRecords(),
+         * the copy overwrites existing records and extends the table as needed.
+         * An offset equal to the record count appends. An offset beyond it leaves a gap.
+         * An offset of `-1ul` starts at the last record, or at offset zero if the
+         * destination is empty.
+         *
+         * @param srcInfo Source table metadata with open dataset and datatype identifiers.
+         * @param selection ALL, FIRST or LAST source records.
+         * @param destinationOffset Zero-based destination record at which to start copying.
+         * @return A copy of this object, for chained calls.
+         * @see appendRecordsFrom(const h5pp::TableInfo &, TableSelection)
+         */
+        BasicTable copyRecordsFrom(const h5pp::TableInfo &srcInfo, TableSelection selection, hsize_t destinationOffset)
+            requires traits::is_mutable_file_v<FileType>
+        {
+            requireWritable_("copy records");
+            auto tgtInfo = getInfo();
+            copySelectedRecords_(srcInfo, selection, tgtInfo, destinationOffset);
+            return *this;
+        }
+
+        /**
          * @brief Append records from another table, creating this table if absent.
          *
          * A missing table is created with the source datatype and title.
@@ -291,9 +324,7 @@ namespace h5pp::inline v2 {
                 h5pp::scan::makeTableInfo(tgtInfo, fileHandle_, options, srcInfo.tableTitle.value(), plists_);
                 h5pp::hdf5::createTable(tgtInfo, plists_);
             }
-            tgtInfo.assertWriteReady();
-            auto [offset, extent] = util::parseTableSelection(selection, srcInfo.numRecords.value());
-            h5pp::hdf5::copyTableRecords(srcInfo, offset, extent, tgtInfo, tgtInfo.numRecords.value(), plists_);
+            copySelectedRecords_(srcInfo, selection, tgtInfo);
             return *this;
         }
 

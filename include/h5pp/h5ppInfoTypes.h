@@ -662,27 +662,19 @@ namespace h5pp {
             return msg;
         }
         [[nodiscard]] std::string string_fields(bool enable = true) const {
-            if(not enable) return {};
-            if(not numFields.has_value()) return {};
-            size_t nwidth = 4;
-            for(const auto &name : fieldNames.value()) nwidth = std::max(nwidth, 1ul + name.size());
+            if(not enable or not numFields) return {};
+            std::string msg = "idx: name | size | offset | class | type\n";
             constexpr size_t missing = std::numeric_limits<size_t>::max();
-            /* clang-format off */
-            std::string msg = h5pp::format("{1:4}: {2:{0}} | {3:6} | {4:6} | {5:16} | {6:24}\n", nwidth, "idx", "name", "size", "offset", "class", "type");
             for(size_t m = 0; m < type::safe_cast<size_t>(numFields.value()); ++m) {
-                msg += h5pp::format("{1:4}: {2:{0}} | {3:6} | {4:6} | {5:16} | {6:24}\n", nwidth,
-                                         m,
-                                         fieldNames.has_value() and fieldNames->size() > m ? fieldNames->at(m) : "",
-                                         fieldSizes.has_value() and fieldSizes->size() > m ? fieldSizes->at(m) : missing,
-                                         fieldOffsets.has_value() and fieldOffsets->size() > m ? fieldOffsets->at(m) : missing,
-                                         fieldClasses.has_value() and fieldClasses->size() > m ? h5pp::type::getH5ClassName(fieldClasses->at(m)) : "",
-                                         fieldTypes.has_value() and fieldTypes->size() > m ? h5pp::type::getH5TypeName(fieldTypes->at(m)) : ""
-                                         );
+                msg += h5pp::format("{}: {} | {} | {} | {} | {}\n",
+                                    m,
+                                    fieldNames and m < fieldNames->size() ? fieldNames->at(m) : "",
+                                    fieldSizes and m < fieldSizes->size() ? fieldSizes->at(m) : missing,
+                                    fieldOffsets and m < fieldOffsets->size() ? fieldOffsets->at(m) : missing,
+                                    fieldClasses and m < fieldClasses->size() ? h5pp::type::getH5ClassName(fieldClasses->at(m)) : "",
+                                    fieldTypes and m < fieldTypes->size() ? h5pp::type::getH5TypeName(fieldTypes->at(m)) : "");
             }
-
-            /* clang-format on */
             return msg;
-            /* clang-format on */
         }
         /* clang-format on */
     };
