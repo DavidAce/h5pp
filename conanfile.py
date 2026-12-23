@@ -41,9 +41,10 @@ class H5ppConan(ConanFile):
 
     def config_options(self):
         self.options["hdf5"].with_zlib = self.options.with_zlib
+        self.options["hdf5"].hl = True
 
     def requirements(self):
-        self.requires("hdf5/[>=1.10.0 <1.15]", transitive_headers=True, transitive_libs=True)
+        self.requires("hdf5/[>=1.10.0 <2.4]", transitive_headers=True, transitive_libs=True)
         if self.options.get_safe('with_eigen'):
             self.requires("eigen/5.0.1", transitive_headers=True)
         if self.options.get_safe('with_spdlog'):
@@ -62,6 +63,8 @@ class H5ppConan(ConanFile):
         self.info.clear()
 
     def validate(self):
+        if not self.dependencies["hdf5"].options.hl:
+            raise ConanInvalidConfiguration("h5pp requires HDF5 high-level support (hdf5/*:hl=True)")
         if self.settings.compiler != "gcc":
             self.options.rm_safe('with_quadmath')
         if self.settings.compiler.get_safe("cppstd"):
@@ -92,7 +95,7 @@ class H5ppConan(ConanFile):
         self.cpp_info.components["h5pp_deps"].set_property("cmake_target_name", "h5pp::deps")
         self.cpp_info.components["h5pp_deps"].bindirs = []
         self.cpp_info.components["h5pp_deps"].libdirs = []
-        self.cpp_info.components["h5pp_deps"].requires = ["hdf5::hdf5"]
+        self.cpp_info.components["h5pp_deps"].requires = ["hdf5::hdf5_hl"]
         self.cpp_info.components["h5pp_flags"].set_property("cmake_target_name", "h5pp::flags")
         self.cpp_info.components["h5pp_flags"].bindirs = []
         self.cpp_info.components["h5pp_flags"].libdirs = []

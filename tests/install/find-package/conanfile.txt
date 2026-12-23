@@ -1,5 +1,5 @@
 [requires]
-hdf5/[>=1.10.0 <1.15]
+hdf5/[>=1.10.0 <2.4]
 eigen/5.0.1
 spdlog/[>=1.17.0 <1.18]
 zlib/[>=1.2.11 <2]
@@ -10,3 +10,4 @@ CMakeToolchain
 
 [options]
 hdf5/*:with_zlib=True
+hdf5/*:hl=True

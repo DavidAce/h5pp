@@ -176,8 +176,8 @@ considerations (implemented with STL lists, strings and streams).
 
 The providers select newer releases than these minimums. In particular, the
 CMake and Conan providers select Eigen 5.0.1; an existing Eigen 3.4.0 installation
-can be used without either provider. The CMake provider builds HDF5 2.1.1;
-the Conan recipe currently selects HDF5 1.x. See the
+can be used without either provider. The CMake provider builds HDF5 2.3.0;
+the Conan recipe accepts HDF5 versions in `[>=1.10.0 <2.4]`. See the
 [installation guide](docs/source/installation.md#requirements) for the full version list.
 
 ### 128-bit floating-point support

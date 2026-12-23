@@ -8,8 +8,9 @@ endif()
 include(GNUInstallDirs)
 include(ExternalProject)
 
-# Debug and Release must coexist when installed into the same prefix.
+# Keep the three Ninja Multi-Config library variants in the same prefix.
 set(CMAKE_DEBUG_POSTFIX "_debug" CACHE STRING "Debug library postfix")
+set(CMAKE_RELWITHDEBINFO_POSTFIX "_relwithdebinfo" CACHE STRING "RelWithDebInfo library postfix")
 
 option(HDF5_ENABLE_PARALLEL         "" OFF)
 option(HDF5_ENABLE_ZLIB_SUPPORT     "" ON)
@@ -28,8 +29,8 @@ option(HDF5_BUILD_TOOLS             "" ON)
 
 include("${CMAKE_CURRENT_LIST_DIR}/../SourceArchive.cmake")
 h5pp_source_archive(HDF5
-        "https://support.hdfgroup.org/releases/hdf5/2.1.1/downloads/hdf5-2.1.1.tar.gz"
-        "MD5=105d909d2d11374c6e78fda414802e93")
+        "https://github.com/HDFGroup/hdf5/archive/refs/tags/2.3.0.tar.gz"
+        "SHA256=573b08cf98e95254bf6782e5278f9a8fed32fb7d9d0d5cb94c984e2afd9ed8d9")
 
 ExternalProject_Add(external_hdf5
         ${H5PP_SOURCE_ARGS}
@@ -45,6 +46,7 @@ ExternalProject_Add(external_hdf5
         ${INIT_CACHE_ARG}
         -DCMAKE_INSTALL_PREFIX:PATH=<INSTALL_DIR>
         -DCMAKE_DEBUG_POSTFIX:STRING=${CMAKE_DEBUG_POSTFIX}
+        -DCMAKE_RELWITHDEBINFO_POSTFIX:STRING=${CMAKE_RELWITHDEBINFO_POSTFIX}
         -DCMAKE_INSTALL_RPATH:PATH=<INSTALL_DIR>/${CMAKE_INSTALL_LIBDIR}
         -DCMAKE_SKIP_BUILD_RPATH:BOOL=OFF
         -DCMAKE_BUILD_WITH_INSTALL_RPATH:BOOL=OFF
@@ -53,6 +55,8 @@ ExternalProject_Add(external_hdf5
         -DCMAKE_FIND_PACKAGE_PREFER_CONFIG:BOOL=OFF
         # HDF5 flags
         -DBUILD_TESTING:BOOL=OFF
+        # Replace the 2.1.1 config in place, including for cached HDF5_DIR values.
+        -DHDF5_INSTALL_CMAKE_DIR:STRING=cmake
         -DHDF_PACKAGE_NAMESPACE:STRING=hdf5::
         -DHDF5_ALLOW_EXTERNAL_SUPPORT:STRING=NO
         -DHDF5_PACKAGE_EXTLIBS:BOOL=OFF # So that hdf5-config.cmake includes zlib-config.cmake and szip-config.cmake.

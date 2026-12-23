@@ -23,17 +23,16 @@ this checkout rather than assume that h5pp 2.0.0 has been published.
 
 The minimum supported version is different from the version selected by a
 provider. The bundled CMake provider currently downloads Eigen 5.0.1, fmt
-12.1.0, spdlog 1.17.0, HDF5 2.1.1, zlib 1.4, libaec 1.1.7, and Catch2
+12.1.0, spdlog 1.17.0, HDF5 2.3.0, zlib 1.4, libaec 1.1.7, and Catch2
 3.13.0 when tests are enabled. Those download choices do not raise the library
 minimums above. For example, an existing Eigen 3.4.0 installation can be used
 without the provider even though the provider downloads Eigen 5.0.1.
 
 The Conan recipe selects Eigen 5.0.1, spdlog in `[>=1.17.0 <1.18]`, HDF5 in
-`[>=1.10.0 <1.15]`, and zlib in `[>=1.2.11 <2]`. It requests Catch2 3.13.0
+`[>=1.10.0 <2.4]`, and zlib in `[>=1.2.11 <2]`. It requests Catch2 3.13.0
 when tests are enabled; fmt and libaec are resolved through its dependencies.
-These recipe constraints describe the Conan installation path, not every
-version usable with manually installed dependencies. In particular, the
-current Conan path selects HDF5 1.x, while the CMake provider selects HDF5 2.x.
+The Conan recipe requires the HDF5 high-level C library (`hl=True`). Its
+version range allows both HDF5 2.3.0 and compatible 1.x installations.
 
 Without fmt or spdlog enabled, h5pp uses its built-in formatting and logging.
 Header-only users can enable optional integrations with `H5PP_USE_EIGEN3`,
@@ -82,7 +81,7 @@ source files to compile.
 
 ### Let CMake download and build dependencies
 
-With CMake 3.26 or newer, use the bundled provider through a preset:
+With CMake 3.26 or newer, use the bundled CMake provider through a preset:
 
 ```bash
 cmake --workflow --preset ninja-pkg-cmake
@@ -101,6 +100,26 @@ cmake -S . -B build/provider \
 ```
 
 Dependencies are installed during configuration. `cmake --install` installs h5pp.
+
+The CMake provider builds both shared and static HDF5 libraries by default.
+When both are available, HDF5 2.3.0 prefers shared libraries. Earlier HDF5
+package configurations could select static libraries by default. To prefer
+static HDF5 when configuring h5pp, run
+
+```bash
+cmake --preset ninja-pkg-cmake -DHDF5_USE_STATIC_LIBRARIES=ON
+```
+
+Set `HDF5_USE_STATIC_LIBRARIES=OFF` to prefer shared libraries. This setting
+selects which HDF5 libraries to link. It does not change which variants the
+provider builds. Since h5pp is header-only, projects using the installed
+package can choose independently. Set the preference before the first call
+that finds HDF5, including an indirect lookup through h5pp.
+
+```cmake
+set(HDF5_USE_STATIC_LIBRARIES ON)
+find_package(h5pp 2.0 REQUIRED)
+```
 
 For local sources, set `H5PP_<DEPENDENCY>_SOURCE_ARCHIVE` to an absolute archive
 path, and optionally `H5PP_<DEPENDENCY>_SOURCE_ARCHIVE_MD5_SUM` to its MD5 checksum.
@@ -129,9 +148,15 @@ cmake --install build/ninja-pkg-conan --config Release
 ```
 
 The preset registers `cmake/conan_dependency_provider/conan_provider.cmake`
-through `CMAKE_PROJECT_TOP_LEVEL_INCLUDES`. The provider reads this checkout's
+through `CMAKE_PROJECT_TOP_LEVEL_INCLUDES`. The Conan provider reads this checkout's
 `conanfile.py` and generates dependency targets. It does not download h5pp itself
 from ConanCenter.
+
+Conan selects HDF5 linkage when it resolves dependencies. Set
+`hdf5/*:shared=True` or `hdf5/*:shared=False` in the `[options]` section of
+your Conan host profile to request shared or static libraries. The Conan
+provider leaves this choice to Conan even when `HDF5_USE_STATIC_LIBRARIES`
+is set in CMake.
 
 To package this checkout into your local Conan cache instead:
 

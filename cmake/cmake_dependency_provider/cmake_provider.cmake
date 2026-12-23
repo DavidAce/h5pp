@@ -1,4 +1,4 @@
-# This provider builds HDF5 2.1.1, which requires CMake 3.26.
+# This provider builds HDF5 2.3.0, which requires CMake 3.26.
 if(CMAKE_VERSION VERSION_LESS 3.26)
     message(FATAL_ERROR "h5pp requires CMake >= 3.26.")
 endif()
