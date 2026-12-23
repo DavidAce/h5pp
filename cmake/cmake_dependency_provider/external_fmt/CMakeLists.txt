@@ -7,8 +7,8 @@ include(GNUInstallDirs)
 include(ExternalProject)
 include("${CMAKE_CURRENT_LIST_DIR}/../SourceArchive.cmake")
 h5pp_source_archive(FMT
-        "https://github.com/fmtlib/fmt/archive/12.1.0.tar.gz"
-        "MD5=92eb6f492e4838e5f024ce5207beafc7")
+        "https://github.com/fmtlib/fmt/archive/12.2.1.tar.gz"
+        "SHA256=449374d74f31b67796dece454d59b93e6f1538efcce0e9ac78000c98142c139e")
 
 ExternalProject_Add(external_fmt
 #        URL         https://github.com/fmtlib/fmt/archive/9.1.0.tar.gz
