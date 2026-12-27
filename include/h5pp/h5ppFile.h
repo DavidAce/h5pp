@@ -369,7 +369,7 @@ namespace h5pp::inline v2 {
          * @param perm Destination collision policy; COLLISION_FAIL rejects an existing destination.
          * @return Actual destination path, which may differ when using RENAME.
          */
-        [[nodiscard]] fs::path copyFileTo(const h5pp::fs::path &targetFilePath, const FileAccess &perm = FileAccess::COLLISION_FAIL) const {
+        fs::path copyFileTo(const h5pp::fs::path &targetFilePath, const FileAccess &perm = FileAccess::COLLISION_FAIL) const {
             return h5pp::hdf5::copyFile(getFilePath(), targetFilePath, perm, plists);
         }
 
@@ -388,7 +388,7 @@ namespace h5pp::inline v2 {
          * @param perm Destination collision policy; COLLISION_FAIL rejects an existing destination.
          * @return Actual destination path.
          */
-        [[nodiscard]] fs::path moveFileTo(const h5pp::fs::path &targetFilePath, const FileAccess &perm = FileAccess::COLLISION_FAIL) {
+        fs::path moveFileTo(const h5pp::fs::path &targetFilePath, const FileAccess &perm = FileAccess::COLLISION_FAIL) {
             if(fileAccess == FileAccess::READONLY) throw h5pp::runtime_error("Cannot move read-only file [{}]", filePath.string());
             // Release only our own cache; independently held identifiers must prevent the move.
             if(fileHandle.has_value() and fileHandle->refcount() == 1 and H5Fget_obj_count(fileHandle.value(), H5F_OBJ_ALL) == 1)
