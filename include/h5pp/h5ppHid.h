@@ -1,5 +1,6 @@
 #pragma once
 #include "h5ppExcept.h"
+#include "h5ppHDF5CloseTracker.h"
 #include <hdf5.h>
 #include <stdexcept>
 #include <string>
@@ -26,6 +27,10 @@ namespace h5pp::hid {
         private:
         static herr_t release_id(hid_t id) noexcept {
             if(id == 0) return 0;
+#if H5_VERSION_GE(1, 14, 0)
+            // HDF5 takes care of any remaining IDs once shutdown begins.
+            if(HDF5CloseTracker::isClosing()) return 0;
+#endif
 
             htri_t is_valid = H5Iis_valid(id);
             if(is_valid <= 0) return is_valid < 0 ? -1 : 0;
@@ -63,6 +68,9 @@ namespace h5pp::hid {
             H5I_type_t type = H5Iget_type(id);
             if(type == H5I_BADID) throw h5pp::runtime_error("Failed to determine HDF5 identifier type");
             if(not hid_h5x::accepts(type, id)) throw h5pp::runtime_error("Wrong HDF5 id type for {}", hid_h5x::tag);
+#if H5_VERSION_GE(1, 14, 0)
+            HDF5CloseTracker::trackLibraryClose();
+#endif
         }
 
         public:

@@ -35,6 +35,11 @@ To give a concrete example, the syntax works as follows
     h5pp::File file("somePath/someFile.h5", h5pp::FileAccess::REPLACE);
 ```
 
+Finish file operations before returning from `main` when possible. If your
+cleanup function uses h5pp, call `std::atexit(cleanup)` after opening your
+first file. Exit functions run in reverse order, so `cleanup` runs before
+HDF5 shuts down.
+
 ## Creating datasets
 
 `write(data)` creates a missing dataset with default creation options:
